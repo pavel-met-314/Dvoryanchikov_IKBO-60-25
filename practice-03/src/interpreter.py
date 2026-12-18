@@ -63,7 +63,7 @@ class VirtualMachine:
         return fields
 
     def execute_command(self, fields):
-        """Выполняет одну команду загрузки, чтения или записи."""
+        """Выполняет одну декодированную команду УВМ."""
         opcode = fields["A"]
         register = fields["B"]
         operand = fields["C"]
@@ -73,8 +73,10 @@ class VirtualMachine:
             self.registers[register] = self.read_byte(operand)
         elif opcode == OPCODES["WRITE"]:
             self.write_byte(operand, self.registers[register])
-        else:
-            raise ValueError(f"Команда GT по адресу {self.pc} не поддерживается")
+        elif opcode == OPCODES["GT"]:
+            left = self.registers[fields["D"]]
+            right = self.read_byte(self.registers[register])
+            self.registers[operand] = int(left > right)
 
     def run(self):
         """Выполняет команды из общей памяти до конца загруженной программы."""
