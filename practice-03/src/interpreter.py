@@ -7,6 +7,9 @@ from assembler import (
 )
 
 OPCODE_MASK = 0b111111
+MIN_ADDRESS = 0
+MIN_BYTE = 0
+MAX_BYTE = 255
 
 
 class VirtualMachine:
@@ -20,7 +23,7 @@ class VirtualMachine:
         code = path.read_bytes()
         if len(code) % COMMAND_SIZE:
             raise ValueError(
-                f"Неполная команда: размер файла должен быть кратен {COMMAND_SIZE}"
+                f"Размер файла должен быть кратен {COMMAND_SIZE} байтам"
             )
         self.memory = dict(enumerate(code))
         self.program_size = len(code)
@@ -29,22 +32,22 @@ class VirtualMachine:
 
     def read_byte(self, address):
         """Возвращает ноль для незаполненных ячеек памяти."""
-        if not 0 <= address <= MAX_ADDRESS:
+        if not MIN_ADDRESS <= address <= MAX_ADDRESS:
             raise ValueError(f"Недопустимый адрес: {address}")
         return self.memory.get(address, 0)
 
     def write_byte(self, address, value):
         """Записывает один байт по указанному адресу."""
-        if not 0 <= address <= MAX_ADDRESS:
+        if not MIN_ADDRESS <= address <= MAX_ADDRESS:
             raise ValueError(f"Недопустимый адрес: {address}")
-        if not 0 <= value <= 255:
+        if not MIN_BYTE <= value <= MAX_BYTE:
             raise ValueError(f"Значение вне диапазона байта: {value}")
         self.memory[address] = value
 
     def decode_command(self):
         """Восстанавливает поля команды по текущему адресу PC."""
         end = self.pc + COMMAND_SIZE
-        if self.pc < 0 or end > self.program_size:
+        if self.pc < MIN_ADDRESS or end > self.program_size:
             raise ValueError(f"Команда за пределами программы: {self.pc}")
         data = bytes(self.read_byte(i) for i in range(self.pc, end))
         word = int.from_bytes(data, byteorder="little")
@@ -103,7 +106,7 @@ def parse_args():
     parser.add_argument("end", type=int, help="Последний адрес включительно")
     args = parser.parse_args()
 
-    if not 0 <= args.start <= args.end <= MAX_ADDRESS:
+    if not MIN_ADDRESS <= args.start <= args.end <= MAX_ADDRESS:
         parser.error(f"Допустимый диапазон: 0 <= start <= end <= {MAX_ADDRESS}")
     return args
 

@@ -80,7 +80,7 @@ def main():
         program = read_program(args.source)
         output = Path(args.output)
         if output.exists() and output.samefile(args.source):
-            parser.error("Для результата выбери файл, отличный от исходного CSV")
+            parser.error("Для программы и результата нужны разные файлы")
         machine_code = [encode_command(command) for command in program]
         with output.open("wb") as binary_file:
             binary_file.writelines(machine_code)

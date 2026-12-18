@@ -30,3 +30,7 @@ Thumbs.db
 *.7z
 *.rar
 *.pdf
+
+# Practice 03: machine code and memory dumps
+practice-03/*.bin
+practice-03/*dump.csv
