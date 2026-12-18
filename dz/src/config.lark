@@ -1,0 +1,14 @@
+start: declaration* value
+declaration: _CONST NAME "=" value
+_CONST: /const(?![_a-zA-Z0-9])/
+?value: NUMBER -> number
+      | "[" [value ("," value)*] "]" -> array
+      | "{" [pair ("," pair)*] "}" -> mapping
+      | "@(" NAME ")" -> reference
+pair: NAME ":" value
+
+NAME: /[_a-zA-Z][_a-zA-Z0-9]*/
+NUMBER: /[+-]?\d+\.\d+/
+%ignore /'[^\r\n]*/
+%import common.WS
+%ignore WS
