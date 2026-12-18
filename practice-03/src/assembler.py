@@ -1,10 +1,12 @@
 import argparse
 import csv
+from pathlib import Path
 
 OPCODES = {"LOAD": 5, "READ": 59, "WRITE": 35, "GT": 18}
 MAX_REGISTER = 31
 MAX_CONSTANT = 255
 MAX_ADDRESS = (1 << 30) - 1
+COMMAND_SIZE = 6
 
 
 def parse_number(text, maximum):
@@ -58,8 +60,16 @@ def read_program(path):
     return program
 
 
+def encode_command(command):
+    """Упаковывает проверенные поля команды в шесть байт УВМ."""
+    word = command["A"] | (command["B"] << 6) | (command["C"] << 11)
+    if command["A"] == OPCODES["GT"]:
+        word |= command["D"] << 16
+    return word.to_bytes(COMMAND_SIZE, byteorder="little")
+
+
 def main():
-    """Выводит поля команд УВМ в тестовом режиме."""
+    """Записывает машинный код и сообщает число собранных команд."""
     parser = argparse.ArgumentParser(description="Ассемблер учебной УВМ")
     parser.add_argument("source", help="Путь к исходной программе в CSV")
     parser.add_argument("output", help="Путь к выходному двоичному файлу")
@@ -68,12 +78,19 @@ def main():
 
     try:
         program = read_program(args.source)
+        output = Path(args.output)
+        if output.exists() and output.samefile(args.source):
+            parser.error("Для результата выбери файл, отличный от исходного CSV")
+        machine_code = [encode_command(command) for command in program]
+        with output.open("wb") as binary_file:
+            binary_file.writelines(machine_code)
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
+    print(f"Ассемблировано команд: {len(machine_code)}")
     if args.test:
-        for command in program:
-            print(", ".join(f"{key}={value}" for key, value in command.items()))
+        for instruction in machine_code:
+            print(", ".join(f"0x{byte:02X}" for byte in instruction))
 
 
 if __name__ == "__main__":
